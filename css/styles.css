@@ -267,3 +267,20 @@ main {
     border-radius: var(--radio-grande) var(--radio-grande) 0 0;
   }
 }
+
+/* Estado de almacenamiento */
+#estado-almacenamiento {
+  margin: var(--espacio-3) 0 0;
+  padding: var(--espacio-2) var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+#estado-almacenamiento.almacenamiento-advertencia {
+  background: var(--color-error-fondo);
+  border-color: var(--color-error-texto);
+  color: var(--color-error-texto);
+}
