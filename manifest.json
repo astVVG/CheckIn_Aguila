@@ -1,0 +1,30 @@
+{
+  "name": "CheckIn Águila – Control de Rondines",
+  "short_name": "CheckIn Águila",
+  "lang": "es-MX",
+  "description": "Control de rondines, mantenimiento preventivo y auditoría de infraestructura con soporte sin conexión.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f5f8",
+  "theme_color": "#1b3a5c",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
