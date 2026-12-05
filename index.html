@@ -2,14 +2,82 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>CheckIn Águila</title>
+  <meta name="description" content="Control de rondines, mantenimiento preventivo y auditoría de infraestructura, con funcionamiento sin conexión.">
+  <meta name="theme-color" content="#1b3a5c">
+  <link rel="manifest" href="./manifest.json">
+
+  <!-- iOS -->
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CheckIn Águila">
+
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <main>
-    <h1>CheckIn Águila</h1>
-    <p>Plataforma de control de rondines en construcción</p>
+  <header class="app-header">
+    <h1 class="app-titulo">CheckIn Águila</h1>
+    <div class="app-header-acciones">
+      <button type="button" id="btn-instalar" class="boton boton-primario boton-claro oculto">Instalar</button>
+      <span id="estado-conexion" class="badge-online" role="status" aria-live="polite">En línea</span>
+    </div>
+  </header>
+
+  <main id="app-content">
+    <section id="vista-inicio" data-vista="inicio" class="vista oculto" aria-labelledby="titulo-inicio">
+      <h2 id="titulo-inicio">Inicio</h2>
+      <p>Módulo en construcción</p>
+      <div id="vista-inicio-contenido"></div>
+    </section>
+
+    <section id="vista-rondin" data-vista="rondin" class="vista oculto" aria-labelledby="titulo-rondin">
+      <h2 id="titulo-rondin">Rondín</h2>
+      <p>Módulo en construcción</p>
+      <div id="vista-rondin-contenido"></div>
+      <video id="camera-preview" autoplay playsinline muted hidden></video>
+    </section>
+
+    <section id="vista-tickets" data-vista="tickets" class="vista oculto" aria-labelledby="titulo-tickets">
+      <h2 id="titulo-tickets">Tickets</h2>
+      <p>Módulo en construcción</p>
+      <div id="vista-tickets-contenido"></div>
+    </section>
+
+    <section id="vista-tablero" data-vista="tablero" class="vista oculto" aria-labelledby="titulo-tablero">
+      <h2 id="titulo-tablero">Tablero</h2>
+      <p>Módulo en construcción</p>
+      <div id="vista-tablero-contenido"></div>
+    </section>
   </main>
+
+  <nav class="tab-bar" aria-label="Secciones principales">
+    <a class="tab" href="#rondin" data-vista="rondin">Rondín</a>
+    <a class="tab" href="#tickets" data-vista="tickets">Tickets</a>
+    <a class="tab" href="#tablero" data-vista="tablero">Tablero</a>
+    <a class="tab" href="#inicio" data-vista="inicio">Inicio</a>
+  </nav>
+
+  <div id="guia-ios" class="guia-ios oculto">
+    <div class="tarjeta guia-ios-caja" role="dialog" aria-modal="true" aria-labelledby="guia-ios-titulo">
+      <h2 id="guia-ios-titulo">Instala CheckIn Águila</h2>
+      <ol>
+        <li>Toca el botón <strong>Compartir</strong> de Safari.</li>
+        <li>Elige <strong>Agregar a inicio</strong>.</li>
+        <li>Confirma con <strong>Agregar</strong>.</li>
+      </ol>
+      <button type="button" id="cerrar-guia-ios" class="boton boton-primario">Entendido</button>
+    </div>
+  </div>
+
+  <script src="./js/db-helper.js" defer></script>
+  <script src="./js/geo-helper.js" defer></script>
+  <script src="./js/camera-helper.js" defer></script>
+  <script src="./js/install.js" defer></script>
+  <script src="./js/sw-register.js" defer></script>
+  <script src="./js/router.js" defer></script>
+  <script src="./js/app.js" defer></script>
 </body>
 </html>
