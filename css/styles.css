@@ -1,4 +1,29 @@
-/* Estilos globales – App Shell mobile-first */
+/* Estilos globales - App Shell mobile-first (base 360px) */
+
+:root {
+  --color-tema: #1b3a5c;
+  --color-tema-oscuro: #12293f;
+  --color-fondo: #f3f5f8;
+  --color-superficie: #ffffff;
+  --color-texto: #1c2733;
+  --color-texto-suave: #4a5a6b;
+  --color-borde: #d3dae2;
+  --color-ok-fondo: #dff3e4;
+  --color-ok-texto: #14532d;
+  --color-error-fondo: #fde8e8;
+  --color-error-texto: #8a1c1c;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 1rem;
+  --espacio-4: 1.5rem;
+
+  --radio: 0.5rem;
+  --radio-grande: 0.75rem;
+
+  --alto-header: 3.5rem;
+  --alto-tab-bar: 4rem;
+}
 
 *,
 *::before,
@@ -6,7 +31,239 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  min-height: 100vh;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid #f2a900;
+  outline-offset: 2px;
+}
+
+/* Utilidades */
+.oculto {
+  display: none !important;
+}
+
+.tarjeta {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-grande);
+  padding: var(--espacio-3);
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton-primario {
+  background: var(--color-tema);
+  border-color: var(--color-tema);
+  color: #ffffff;
+}
+
+/* Variante para usarlo sobre el header oscuro */
+.boton-claro {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--color-tema);
+}
+
+.badge-online,
+.badge-offline {
+  display: inline-block;
+  padding: var(--espacio-1) var(--espacio-2);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-online {
+  background: var(--color-ok-fondo);
+  color: var(--color-ok-texto);
+}
+
+.badge-offline {
+  background: var(--color-error-fondo);
+  color: var(--color-error-texto);
+}
+
+/* Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  min-height: calc(var(--alto-header) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) max(var(--espacio-3), env(safe-area-inset-right)) 0 max(var(--espacio-3), env(safe-area-inset-left));
+  background: var(--color-tema);
+  color: #ffffff;
+}
+
+.app-titulo {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.app-header-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+}
+
+/* Contenido */
+main {
+  padding: var(--espacio-3);
+  padding-bottom: calc(var(--alto-tab-bar) + env(safe-area-inset-bottom) + var(--espacio-3));
+}
+
+.vista h2 {
+  margin-top: 0;
+  color: var(--color-tema);
+}
+
+#camera-preview {
+  width: 100%;
+  border-radius: var(--radio);
+}
+
+/* Tab bar */
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-superficie);
+  border-top: 1px solid var(--color-borde);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--alto-tab-bar);
+  padding: 0 var(--espacio-1);
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tab[aria-current="page"] {
+  color: var(--color-tema);
+  box-shadow: inset 0 3px 0 var(--color-tema);
+}
+
+/* Guía de instalación iOS */
+.guia-ios {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--espacio-3);
+  padding-bottom: calc(var(--espacio-3) + env(safe-area-inset-bottom));
+  background: rgba(18, 41, 63, 0.6);
+}
+
+.guia-ios-caja {
+  width: 100%;
+  max-width: 28rem;
+  animation: guia-entrada 0.25s ease-out;
+}
+
+.guia-ios-caja h2 {
+  margin-top: 0;
+  color: var(--color-tema);
+}
+
+.guia-ios-caja ol {
+  padding-left: 1.25rem;
+}
+
+.guia-ios-caja .boton {
+  width: 100%;
+}
+
+@keyframes guia-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guia-ios-caja {
+    animation: none;
+  }
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+  main {
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: var(--espacio-4);
+    padding-bottom: calc(var(--alto-tab-bar) + env(safe-area-inset-bottom) + var(--espacio-4));
+  }
+
+  .app-titulo {
+    font-size: 1.25rem;
+  }
+
+  .guia-ios {
+    align-items: center;
+  }
+}
+
+/* Escritorio */
+@media (min-width: 1024px) {
+  main {
+    max-width: 64rem;
+  }
+
+  .tab-bar {
+    left: 50%;
+    right: auto;
+    width: 40rem;
+    transform: translateX(-50%);
+    border: 1px solid var(--color-borde);
+    border-bottom: 0;
+    border-radius: var(--radio-grande) var(--radio-grande) 0 0;
+  }
 }
