@@ -1,0 +1,50 @@
+[
+  {
+    "codigoZona": "ZN-ACCESO",
+    "items": [
+      { "idItem": "ACC-01", "descripcion": "Barrera vehicular funciona correctamente" },
+      { "idItem": "ACC-02", "descripcion": "Iluminación de la caseta encendida" },
+      { "idItem": "ACC-03", "descripcion": "Bitácora de visitantes actualizada" }
+    ]
+  },
+  {
+    "codigoZona": "ZN-ESTAC",
+    "items": [
+      { "idItem": "EST-01", "descripcion": "Sin vehículos abandonados" },
+      { "idItem": "EST-02", "descripcion": "Luminarias operando" },
+      { "idItem": "EST-03", "descripcion": "Señalización visible" }
+    ]
+  },
+  {
+    "codigoZona": "ZN-NAVE-A",
+    "items": [
+      { "idItem": "NVA-01", "descripcion": "Puertas de carga cerradas con candado" },
+      { "idItem": "NVA-02", "descripcion": "Extintores con carga vigente" },
+      { "idItem": "NVA-03", "descripcion": "Pasillos de evacuación libres" }
+    ]
+  },
+  {
+    "codigoZona": "ZN-SOTANO",
+    "items": [
+      { "idItem": "SOT-01", "descripcion": "Sin acumulación de agua en el piso" },
+      { "idItem": "SOT-02", "descripcion": "Bomba principal sin fugas" },
+      { "idItem": "SOT-03", "descripcion": "Ventilación funcionando" }
+    ]
+  },
+  {
+    "codigoZona": "ZN-CUARTO-ELEC",
+    "items": [
+      { "idItem": "ELE-01", "descripcion": "Tablero principal sin sobrecalentamiento" },
+      { "idItem": "ELE-02", "descripcion": "Puerta con acceso restringido cerrada" },
+      { "idItem": "ELE-03", "descripcion": "Sin cableado expuesto" }
+    ]
+  },
+  {
+    "codigoZona": "ZN-PERIMETRO",
+    "items": [
+      { "idItem": "PER-01", "descripcion": "Barda sin daños ni huecos" },
+      { "idItem": "PER-02", "descripcion": "Alambre de púas íntegro" },
+      { "idItem": "PER-03", "descripcion": "Cámaras perimetrales con imagen" }
+    ]
+  }
+]

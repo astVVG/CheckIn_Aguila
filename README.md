@@ -6,7 +6,7 @@ Hoy los rondines de vigilancia se registran en papel o se marcan sin comprobar q
 
 ## Demo
 
-URL de GitHub Pages: (pendiente)
+URL de GitHub Pages: https://USUARIO.github.io/REPO/
 
 ## Restricciones del proyecto
 
@@ -22,9 +22,9 @@ checkin-aguila/
 ├── .gitignore
 ├── .nojekyll
 ├── index.html
-├── manifest.json          (por implementar)
-├── sw.js                  (por implementar)
-├── offline.html           (por implementar)
+├── manifest.json
+├── sw.js
+├── offline.html
 ├── css/
 │   └── styles.css
 ├── js/
@@ -32,11 +32,17 @@ checkin-aguila/
 │   ├── db-helper.js
 │   ├── geo-helper.js
 │   ├── camera-helper.js
-│   ├── install.js         (por implementar)
-│   ├── sw-register.js     (por implementar)
-│   └── router.js          (por implementar)
+│   ├── install.js
+│   ├── sw-register.js
+│   ├── router.js
+│   └── storage-quota.js
 ├── icons/
 └── data/
+    ├── rutas.json
+    ├── puntos.json
+    ├── checklists.json
+    ├── inspectores.json
+    └── tickets.json
 ```
 
 ## Integrantes y módulos
@@ -73,7 +79,32 @@ El service worker no funciona con file://, así que hay que servir la carpeta co
 
 ## Estrategias de caché
 
-(se documenta en su módulo)
+| Recurso | Estrategia | Caché | Detalle |
+|---------|------------|-------|---------|
+| App Shell (HTML, CSS, JS, iconos, manifest) | Cache First | checkin-aguila-shell-vN | Se precachea en install y se sirve sin red. |
+| Datos del turno (rutas, puntos, checklists, inspectores) | Cache First con TTL de 24 h | checkin-aguila-datos-vN | Cada copia lleva la cabecera x-sw-timestamp. |
+| Tickets e historial (tickets.json) | Network First con FIFO de 30 | checkin-aguila-dinamica-vN | Red primero, caché como respaldo. |
+
+### App Shell (Cache First)
+
+En el evento install se precachean con cache.addAll todos los archivos del arreglo APP_SHELL (index, offline, manifest, estilos, scripts e iconos). Después las peticiones se responden desde caché y solo van a la red si el archivo no existe. La constante VERSION da nombre a las cachés; al subirla (por ejemplo de v1 a v2) se instala un caché nuevo y en activate se borran todas las cachés que empiezan con "checkin-aguila-" y no están vigentes.
+
+### Datos del turno (Cache First con TTL de 24 h)
+
+Cuando se guarda un recurso en CACHE_DATOS se crea una copia de la respuesta con la cabecera x-sw-timestamp con el valor de Date.now(). Al pedirlo se lee esa cabecera: si han pasado menos de 24 horas se responde desde caché sin usar la red; si no, se consulta la red y se guarda la copia nueva. Si la red falla se devuelve la copia vencida, porque un guardia debe poder terminar su turno sin conexión aunque los datos tengan más de 24 horas. Solo si no hay copia alguna se responde un JSON con status 503 y { "error": "sin_conexion_y_sin_cache" }. En install se intenta precargar estos datos, pero un fallo de red no cancela la instalación.
+
+### Tickets e historial (Network First con FIFO de 30)
+
+Los tickets cambian constantemente, así que un dato en caché puede estar desactualizado. Por eso se intenta primero la red y la copia en CACHE_DINAMICA solo se usa si no hay conexión. La clave de cada copia es la URL completa, con query. Para no crecer sin límite, después de cada guardado limitarCache deja máximo 30 entradas: cache.keys() devuelve las entradas en orden de inserción, así que borrar las primeras es expulsar las más antiguas (FIFO). Antes de guardar se elimina la entrada de la misma URL para que al reinsertarse quede como la más reciente.
+
+### Gestión de cuota
+
+En el cliente, js/storage-quota.js usa navigator.storage.estimate() para mostrar el uso y la cuota en MB y el porcentaje en la vista de Inicio, con una advertencia si se pasa del 80 %. También consulta persisted() y, si aún no es persistente, llama persist() para que el navegador no borre los datos cuando falte espacio. En el service worker, si cache.put falla con QuotaExceededError se expulsa por FIFO la mitad de CACHE_DINAMICA y se reintenta una sola vez. Si vuelve a fallar solo se registra en consola y la respuesta al usuario se entrega igual.
+
+## Instalación
+
+- Android / Chrome: la app escucha el evento beforeinstallprompt, guarda el evento y muestra el botón propio "Instalar". Al tocarlo se llama prompt() y el navegador muestra el diálogo de instalación.
+- iOS / Safari: Safari no soporta beforeinstallprompt, así que la app muestra una guía manual: tocar Compartir, elegir "Agregar a inicio" y confirmar con "Agregar".
 
 ## Sincronización en segundo plano
 

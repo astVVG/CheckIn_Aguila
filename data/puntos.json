@@ -1,0 +1,86 @@
+[
+  {
+    "idPunto": "PTO-001",
+    "codigoZona": "ZN-ACCESO",
+    "nombrePunto": "Caseta de acceso principal",
+    "latitudRef": 18.8523,
+    "longitudRef": -99.2011,
+    "radioGeocercaMetros": 50,
+    "esInteriorSinGPS": false,
+    "checklistItems": [
+      { "idItem": "ACC-01", "descripcion": "Barrera vehicular funciona correctamente" },
+      { "idItem": "ACC-02", "descripcion": "Iluminación de la caseta encendida" },
+      { "idItem": "ACC-03", "descripcion": "Bitácora de visitantes actualizada" }
+    ]
+  },
+  {
+    "idPunto": "PTO-002",
+    "codigoZona": "ZN-ESTAC",
+    "nombrePunto": "Estacionamiento norte",
+    "latitudRef": 18.8531,
+    "longitudRef": -99.2003,
+    "radioGeocercaMetros": 50,
+    "esInteriorSinGPS": false,
+    "checklistItems": [
+      { "idItem": "EST-01", "descripcion": "Sin vehículos abandonados" },
+      { "idItem": "EST-02", "descripcion": "Luminarias operando" },
+      { "idItem": "EST-03", "descripcion": "Señalización visible" }
+    ]
+  },
+  {
+    "idPunto": "PTO-003",
+    "codigoZona": "ZN-NAVE-A",
+    "nombrePunto": "Nave industrial A",
+    "latitudRef": 18.8540,
+    "longitudRef": -99.1992,
+    "radioGeocercaMetros": 50,
+    "esInteriorSinGPS": false,
+    "checklistItems": [
+      { "idItem": "NVA-01", "descripcion": "Puertas de carga cerradas con candado" },
+      { "idItem": "NVA-02", "descripcion": "Extintores con carga vigente" },
+      { "idItem": "NVA-03", "descripcion": "Pasillos de evacuación libres" }
+    ]
+  },
+  {
+    "idPunto": "PTO-004",
+    "codigoZona": "ZN-SOTANO",
+    "nombrePunto": "Sótano de bombeo",
+    "latitudRef": 18.8536,
+    "longitudRef": -99.1985,
+    "radioGeocercaMetros": 50,
+    "esInteriorSinGPS": true,
+    "checklistItems": [
+      { "idItem": "SOT-01", "descripcion": "Sin acumulación de agua en el piso" },
+      { "idItem": "SOT-02", "descripcion": "Bomba principal sin fugas" },
+      { "idItem": "SOT-03", "descripcion": "Ventilación funcionando" }
+    ]
+  },
+  {
+    "idPunto": "PTO-005",
+    "codigoZona": "ZN-CUARTO-ELEC",
+    "nombrePunto": "Cuarto eléctrico",
+    "latitudRef": 18.8529,
+    "longitudRef": -99.1989,
+    "radioGeocercaMetros": 50,
+    "esInteriorSinGPS": true,
+    "checklistItems": [
+      { "idItem": "ELE-01", "descripcion": "Tablero principal sin sobrecalentamiento" },
+      { "idItem": "ELE-02", "descripcion": "Puerta con acceso restringido cerrada" },
+      { "idItem": "ELE-03", "descripcion": "Sin cableado expuesto" }
+    ]
+  },
+  {
+    "idPunto": "PTO-006",
+    "codigoZona": "ZN-PERIMETRO",
+    "nombrePunto": "Barda perimetral sur",
+    "latitudRef": 18.8512,
+    "longitudRef": -99.2005,
+    "radioGeocercaMetros": 50,
+    "esInteriorSinGPS": false,
+    "checklistItems": [
+      { "idItem": "PER-01", "descripcion": "Barda sin daños ni huecos" },
+      { "idItem": "PER-02", "descripcion": "Alambre de púas íntegro" },
+      { "idItem": "PER-03", "descripcion": "Cámaras perimetrales con imagen" }
+    ]
+  }
+]

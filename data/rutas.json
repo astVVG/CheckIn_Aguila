@@ -1,0 +1,26 @@
+[
+  {
+    "idRuta": "RUTA-MAT",
+    "nombreRuta": "Recorrido perimetral matutino",
+    "turno": "matutino",
+    "puntosOrdenados": ["PTO-001", "PTO-002", "PTO-003"],
+    "toleranciaMinutos": 15,
+    "activa": true
+  },
+  {
+    "idRuta": "RUTA-VES",
+    "nombreRuta": "Recorrido de naves vespertino",
+    "turno": "vespertino",
+    "puntosOrdenados": ["PTO-003", "PTO-004", "PTO-005"],
+    "toleranciaMinutos": 20,
+    "activa": true
+  },
+  {
+    "idRuta": "RUTA-NOC",
+    "nombreRuta": "Recorrido de instalaciones nocturno",
+    "turno": "nocturno",
+    "puntosOrdenados": ["PTO-001", "PTO-006", "PTO-004", "PTO-005"],
+    "toleranciaMinutos": 10,
+    "activa": true
+  }
+]

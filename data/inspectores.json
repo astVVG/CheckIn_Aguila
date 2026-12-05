@@ -1,0 +1,6 @@
+[
+  { "idInspector": "INS-001", "nombreCompleto": "Marcos Treviño Alcántara", "rol": "seguridad", "numeroEmpleado": "E-1042" },
+  { "idInspector": "INS-002", "nombreCompleto": "Lucía Camacho Ibarra", "rol": "seguridad", "numeroEmpleado": "E-1057" },
+  { "idInspector": "INS-003", "nombreCompleto": "Ramiro Ochoa Delgado", "rol": "mantenimiento", "numeroEmpleado": "E-2013" },
+  { "idInspector": "INS-004", "nombreCompleto": "Patricia Villaseñor Mora", "rol": "supervisor", "numeroEmpleado": "E-3004" }
+]

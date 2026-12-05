@@ -1,0 +1,52 @@
+[
+  {
+    "folioTicket": "TCK-0001",
+    "folioRondinOrigen": "RND-0101",
+    "idPunto": "PTO-004",
+    "prioridad": "critica",
+    "descripcionFalla": "Fuga en la bomba principal del sótano",
+    "evidenciaFotoBase64": "",
+    "estatusAtencion": "en_proceso",
+    "estatusSync": "sincronizado"
+  },
+  {
+    "folioTicket": "TCK-0002",
+    "folioRondinOrigen": "RND-0101",
+    "idPunto": "PTO-002",
+    "prioridad": "media",
+    "descripcionFalla": "Dos luminarias apagadas en el estacionamiento norte",
+    "evidenciaFotoBase64": "",
+    "estatusAtencion": "abierto",
+    "estatusSync": "sincronizado"
+  },
+  {
+    "folioTicket": "TCK-0003",
+    "folioRondinOrigen": "RND-0102",
+    "idPunto": "PTO-005",
+    "prioridad": "critica",
+    "descripcionFalla": "Tablero principal con sobrecalentamiento",
+    "evidenciaFotoBase64": "",
+    "estatusAtencion": "abierto",
+    "estatusSync": "sincronizado"
+  },
+  {
+    "folioTicket": "TCK-0004",
+    "folioRondinOrigen": "RND-0098",
+    "idPunto": "PTO-006",
+    "prioridad": "baja",
+    "descripcionFalla": "Tramo de barda con grafiti",
+    "evidenciaFotoBase64": "",
+    "estatusAtencion": "resuelto",
+    "estatusSync": "sincronizado"
+  },
+  {
+    "folioTicket": "TCK-0005",
+    "folioRondinOrigen": "RND-0099",
+    "idPunto": "PTO-001",
+    "prioridad": "media",
+    "descripcionFalla": "La barrera vehicular tarda en subir",
+    "evidenciaFotoBase64": "",
+    "estatusAtencion": "en_proceso",
+    "estatusSync": "sincronizado"
+  }
+]
