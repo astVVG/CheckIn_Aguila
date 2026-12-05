@@ -5,10 +5,9 @@
  */
 
 // Subir VERSION cada vez que cambie un archivo del App Shell
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE_SHELL = 'checkin-aguila-shell-' + VERSION;
 
-// Se implementa en la tarea 02 / 03
 const CACHE_DATOS = 'checkin-aguila-datos-' + VERSION;
 const CACHE_DINAMICA = 'checkin-aguila-dinamica-' + VERSION;
 const TTL_DATOS_MS = 24 * 60 * 60 * 1000;
@@ -25,6 +24,7 @@ const APP_SHELL = [
   './css/styles.css',
   './js/app.js',
   './js/install.js',
+  './js/storage-quota.js',
   './js/sw-register.js',
   './js/router.js',
   './js/db-helper.js',
@@ -35,16 +35,37 @@ const APP_SHELL = [
   './icons/apple-touch-icon.png'
 ];
 
-// URLs absolutas del App Shell para comparar contra cada petición
-const URLS_SHELL = APP_SHELL.map(function (ruta) {
-  return new URL(ruta, self.location.href).href;
-});
+// Datos del turno: Cache First con TTL de 24 h
+const RECURSOS_TTL = [
+  './data/rutas.json',
+  './data/puntos.json',
+  './data/checklists.json',
+  './data/inspectores.json'
+];
+
+// Datos que cambian seguido: Network First con caché dinámica limitada
+const RECURSOS_NETWORK_FIRST = ['./data/tickets.json'];
+
+// Las rutas se resuelven contra el scope para que funcione en el subdirectorio de GitHub Pages
+function resolverContraScope(ruta) {
+  return new URL(ruta, self.registration.scope).href;
+}
+
+const URLS_SHELL = APP_SHELL.map(resolverContraScope);
+const URLS_TTL = RECURSOS_TTL.map(resolverContraScope);
+const URLS_NETWORK_FIRST = RECURSOS_NETWORK_FIRST.map(resolverContraScope);
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_SHELL)
       .then(function (cache) {
         return cache.addAll(APP_SHELL);
+      })
+      .then(function () {
+        // Un fallo de red en los datos no debe impedir la instalación
+        return precargarDatos().catch(function (err) {
+          console.warn('[sw] no se pudieron precargar los datos del turno:', err);
+        });
       })
       .then(function () {
         return self.skipWaiting();
@@ -93,19 +114,25 @@ function esAppShell(url) {
   return URLS_SHELL.indexOf(limpia.href) !== -1;
 }
 
+function esRecursoTTL(url) {
+  return URLS_TTL.indexOf(url.origin + url.pathname) !== -1;
+}
+
+// Acepta también variantes con query, como ./data/tickets.json?folio=...
+function esRecursoNetworkFirst(url) {
+  const base = url.origin + url.pathname;
+  return URLS_NETWORK_FIRST.some(function (patron) {
+    return base.indexOf(patron) === 0;
+  });
+}
+
 // Decide qué estrategia usar según la petición
 function elegirEstrategia(request) {
   const url = new URL(request.url);
 
-  if (esAppShell(url)) {
-    return 'cache-first-shell';
-  }
-
-  // Tarea 02: Cache First con TTL para ./data/rutas.json, ./data/puntos.json
-  // y ./data/inspectores.json (usa CACHE_DATOS y TTL_DATOS_MS).
-
-  // Tarea 03: Network First con FIFO para el tablero de tickets
-  // (usa CACHE_DINAMICA y LIMITE_DINAMICA).
+  if (esAppShell(url)) { return 'cache-first-shell'; }
+  if (esRecursoTTL(url)) { return 'cache-first-ttl'; }
+  if (esRecursoNetworkFirst(url)) { return 'network-first-fifo'; }
 
   return 'red';
 }
@@ -124,14 +151,163 @@ function cacheFirstShell(request) {
     });
 }
 
+function respuestaSinConexion() {
+  return new Response(JSON.stringify({ error: 'sin_conexion_y_sin_cache' }), {
+    status: 503,
+    headers: { 'Content-Type': 'application/json' }
+  });
+}
+
+// Guarda en caché sin dejar que un error rompa la respuesta al usuario
+function guardarSeguro(cache, request, response) {
+  return cache.put(request, response.clone()).catch(function (err) {
+    if (!err || err.name !== 'QuotaExceededError') {
+      console.error('[sw] no se pudo guardar en caché:', err);
+      return null;
+    }
+    // Sin espacio: se libera la mitad de la caché dinámica y se reintenta una sola vez
+    return expulsarMitad(CACHE_DINAMICA)
+      .then(function () {
+        return cache.put(request, response.clone());
+      })
+      .catch(function (err2) {
+        console.error('[sw] cuota agotada, no se guardó la copia:', err2);
+        return null;
+      });
+  });
+}
+
+function expulsarMitad(nombre) {
+  return caches.open(nombre).then(function (cache) {
+    return cache.keys().then(function (keys) {
+      const sobrantes = keys.slice(0, Math.ceil(keys.length / 2));
+      return Promise.all(sobrantes.map(function (key) {
+        return cache.delete(key);
+      }));
+    });
+  });
+}
+
+// Copia la respuesta agregando la cabecera x-sw-timestamp con la hora de guardado
+function guardarConTimestamp(cache, request, response) {
+  return response.clone().blob().then(function (blob) {
+    const headers = new Headers(response.headers);
+    headers.set('x-sw-timestamp', String(Date.now()));
+    const copia = new Response(blob, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headers
+    });
+    return guardarSeguro(cache, request, copia);
+  });
+}
+
+function precargarDatos() {
+  return caches.open(CACHE_DATOS).then(function (cache) {
+    return Promise.all(URLS_TTL.map(function (url) {
+      return fetch(url, { cache: 'reload' })
+        .then(function (resp) {
+          return resp.ok ? guardarConTimestamp(cache, url, resp) : null;
+        })
+        .catch(function (err) {
+          console.warn('[sw] sin precarga de', url, err);
+        });
+    }));
+  });
+}
+
+function estaVigente(respuesta) {
+  const marca = Number(respuesta.headers.get('x-sw-timestamp'));
+  // Sin marca válida se considera vencida
+  return marca > 0 && (Date.now() - marca) < TTL_DATOS_MS;
+}
+
+function cacheFirstConTTL(request) {
+  return caches.open(CACHE_DATOS).then(function (cache) {
+    return cache.match(request).then(function (enCache) {
+      if (enCache && estaVigente(enCache)) { return enCache; }
+
+      return fetch(request).then(
+        function (resp) {
+          if (!resp.ok) { return enCache || resp; }
+          return guardarConTimestamp(cache, request, resp)
+            .catch(function (err) {
+              console.error('[sw] error al guardar con timestamp:', err);
+            })
+            .then(function () {
+              return resp;
+            });
+        },
+        function () {
+          // Sin red: la copia vencida sigue sirviendo para trabajar el turno offline
+          return enCache || respuestaSinConexion();
+        }
+      );
+    });
+  });
+}
+
+// cache.keys() devuelve las entradas en orden de inserción, por eso borrar las primeras es FIFO
+function limitarCache(nombre, maximo) {
+  return caches.open(nombre).then(function (cache) {
+    return cache.keys().then(function (keys) {
+      if (keys.length <= maximo) { return null; }
+      return Promise.all(keys.slice(0, keys.length - maximo).map(function (key) {
+        return cache.delete(key);
+      }));
+    });
+  });
+}
+
+function guardarDinamica(request, response) {
+  return caches.open(CACHE_DINAMICA).then(function (cache) {
+    // Se borra la entrada previa para que al reinsertarse quede como la más reciente
+    return cache.delete(request).then(function () {
+      return guardarSeguro(cache, request, response);
+    });
+  }).then(function () {
+    return limitarCache(CACHE_DINAMICA, LIMITE_DINAMICA);
+  }).catch(function (err) {
+    console.error('[sw] error en la caché dinámica:', err);
+  });
+}
+
+function networkFirstConFIFO(request) {
+  return fetch(request).then(
+    function (resp) {
+      if (!resp.ok) { return resp; }
+      return guardarDinamica(request, resp.clone()).then(function () {
+        return resp;
+      });
+    },
+    function () {
+      return caches.open(CACHE_DINAMICA)
+        .then(function (cache) { return cache.match(request); })
+        .then(function (enCache) {
+          return enCache || respuestaSinConexion();
+        });
+    }
+  );
+}
+
 self.addEventListener('fetch', function (event) {
   const request = event.request;
 
   if (request.method !== 'GET') { return; }
   if (new URL(request.url).origin !== self.location.origin) { return; }
 
-  if (elegirEstrategia(request) === 'cache-first-shell') {
+  const estrategia = elegirEstrategia(request);
+
+  if (estrategia === 'cache-first-shell') {
     event.respondWith(cacheFirstShell(request));
+  } else if (estrategia === 'cache-first-ttl') {
+    event.respondWith(cacheFirstConTTL(request));
+  } else if (estrategia === 'network-first-fifo') {
+    event.respondWith(networkFirstConFIFO(request));
+  } else if (estrategia === 'red' && request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(function () {
+      return caches.match('./offline.html');
+    }));
   }
   // El resto va directo a la red sin intervenir
 });
