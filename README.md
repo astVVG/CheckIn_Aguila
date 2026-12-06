@@ -36,6 +36,9 @@ checkin-aguila/
 │   ├── camera-helper.js
 │   ├── sync-client.js
 │   ├── diagnostico-hw.js
+│   ├── geocerca.js
+│   ├── rondin.js
+│   ├── tablero.js
 │   ├── install.js
 │   ├── sw-register.js
 │   ├── router.js
@@ -56,7 +59,7 @@ checkin-aguila/
 | Integrante 1 | (pendiente) | Arquitectura base, App Shell, manifest, instalabilidad y estrategias de caché. |
 | Integrante 2 | (pendiente) | Motor de persistencia IndexedDB y patrón Outbox multi-store. |
 | Integrante 3 | (pendiente) | Background Sync, postMessage, geo-helper.js y camera-helper.js. |
-| Integrante 4 | (pendiente) | Lógica de negocio, Haversine, validación secuencial de rutas y panel de supervisión. |
+| Integrante 4 | Angel Ocampo | Lógica de negocio, Haversine, validación secuencial de rutas y panel de supervisión. |
 
 ## Flujo de trabajo con git
 
@@ -198,7 +201,93 @@ Application → IndexedDB → `checkin-aguila-db`: aparecen los 4 stores. La vis
 
 ## Fórmula de geocerca (Haversine)
 
-(se documenta en su módulo)
+Código: `js/geocerca.js` (`self.Geocerca`). Es lógica pura (no usa `window` ni `document` ni sensores): recibe la lectura que entrega `GeoHelper.obtenerPosicion()` y decide si el punto se puede registrar. Así el sensor (Integrante 3) y la regla de negocio (Integrante 4) quedan separados.
+
+La distancia entre el dispositivo y el punto de control se mide sobre la superficie de la Tierra, no en línea recta en un plano:
+
+```
+a = sin²(Δφ / 2) + cos φ1 · cos φ2 · sin²(Δλ / 2)
+c = 2 · atan2( √a, √(1 − a) )
+d = R · c
+```
+
+- φ = latitud y λ = longitud, convertidas a radianes (`grados · π / 180`).
+- Δφ y Δλ son las diferencias entre el dispositivo y `(latitudRef, longitudRef)`.
+- R = 6 371 000 m (radio medio de la Tierra, el mismo de `geo-helper.js`), así que `d` sale en metros.
+- `atan2` en lugar de `asin` es más estable con distancias muy cortas, como los 50 m de una geocerca.
+
+Ejemplo con los datos del proyecto: de la caseta (PTO-001) al estacionamiento norte (PTO-002) hay unos 122 m. Si el guardia marca la caseta parado en el estacionamiento, queda 72 m fuera del radio de 50 m y el registro se bloquea.
+
+### Decisión de la geocerca (RN-01 y RN-02)
+
+`Geocerca.evaluarProximidad(punto, posicion, errorGps)` devuelve uno de cuatro resultados:
+
+| Condición | Resultado | Qué pasa |
+|-----------|-----------|----------|
+| `esInteriorSinGPS: true` | `plan_b` | No se pide GPS: se exige el `codigoZona` rotulado en el muro (RN-02) |
+| Error de GPS (`TIMEOUT`, `NO_DISPONIBLE`, `PERMISO_DENEGADO`, `CANCELADO`) | `plan_b` | Plan B de verificación física (RN-02) |
+| `accuracy` > 100 m | `plan_b` | La lectura no sirve, típico en interiores (RN-02) |
+| 40 m < `accuracy` ≤ 100 m | `reintentar` | La señal no alcanza para decidir; se pide salir a un área abierta |
+| `accuracy` ≤ 40 m y distancia > `radioGeocercaMetros` | `fuera` | Registro bloqueado: "Estás a 122 m del punto: 72 m fuera del rango permitido de 50 m" (RN-01) |
+| `accuracy` ≤ 40 m y distancia ≤ radio | `dentro` | Se valida con `metodoValidacion: 'gps_geocerca'` |
+
+`Geocerca.validarCodigoZona(punto, texto)` compara el código capturado sin importar mayúsculas ni espacios y, si coincide, valida con `metodoValidacion: 'codigo_interior'`.
+
+## Lógica de negocio del rondín
+
+Código: `js/rondin.js` (`self.Rondin`) con las reglas, y `js/app.js` con la interfaz de la vista Rondín.
+
+Flujo de cada punto: **Iniciar punto → validar presencia (GPS o código) → checklist → ticket (si hubo falla) → Cerrar punto**.
+
+| Regla | Dónde se cumple |
+|-------|-----------------|
+| RN-01 / RN-02 | `Geocerca.evaluarProximidad` y `validarCodigoZona`. `Rondin.cerrarPunto` rechaza cerrar un punto sin validación aprobada |
+| RN-03 | `Rondin.puedeIniciarPunto`: un punto solo se inicia si todos los anteriores están completados u omitidos. `Rondin.omitirPunto` solo acepta "Acceso bloqueado" o "Área restringida" y deja el registro en la bitácora con `omitido: true` |
+| RN-04 | `Rondin.validarChecklist`: cada ítem debe tener `OK`, `Falla` o `No Aplica`. La interfaz marca en rojo los que faltan |
+| RN-05 | Al marcar una `Falla` se despliega el ticket con descripción generada (`Rondin.borradorTicket`) y la foto es obligatoria antes de cerrar |
+| RN-07 | `timestampInicio` se toma al tocar "Iniciar punto" y `timestampCierre` al cerrar, ambos con `Date.now()`. No hay campos de hora en la interfaz |
+
+La sesión del rondín (ruta, inspector y estado de cada punto) se guarda en `localStorage`, así que si se cierra la app a medio recorrido se retoma donde se quedó. Cada punto cerrado u omitido se encola con `Outbox.registrarRondin()` del Integrante 2 (rondín + ticket en una sola transacción).
+
+### Ticket automático y prioridad
+
+Cuando el checklist tiene al menos una falla, el ticket se arma solo: `[ZN-SOTANO] Sótano de bombeo: falla en bomba principal sin fugas.` La prioridad se sugiere así:
+
+- **critica**: la falla compromete la seguridad (fugas, agua, eléctrico, extintores, evacuación, accesos, perímetro, cámaras). En este caso el inspector no puede bajarla.
+- **media**: dos o más fallas en el mismo punto.
+- **baja**: una sola falla menor.
+
+El inspector puede subir la prioridad y agregar observaciones.
+
+## Panel de supervisión
+
+Código: `js/tablero.js` (`self.Tablero`).
+
+### Tablero de cumplimiento por turno
+
+Turnos: matutino 06:00–14:00, vespertino 14:00–22:00 y nocturno 22:00–06:00. El nocturno cruza la medianoche, por eso de 00:00 a 05:59 cuenta para la jornada del día anterior.
+
+Para la jornada y el turno elegidos, el tablero lee `rutas_control` y `outbox_rondines` y calcula por ruta (de la última sesión dentro del turno):
+
+- **% de cumplimiento** = puntos completados / puntos de la ruta. Los omitidos se muestran aparte porque están justificados pero no se visitaron.
+- **Fuera de tolerancia**: si entre el cierre de un punto y el inicio del siguiente pasan más minutos que `toleranciaMinutos` de la ruta.
+- Fallas detectadas, tickets del turno y registros que faltan por sincronizar.
+- Alerta con los tickets **críticos** que no están resueltos (locales y de `tickets.json`).
+
+### Bandeja de tickets
+
+Une los tickets guardados en el dispositivo (`ordenes_mantenimiento`) con los del servidor (`./data/tickets.json`, Network First). Se ordenan por prioridad (crítica primero) y estado de atención, y se pueden filtrar. Si no hay red se ven los del dispositivo y la última copia en caché.
+
+### Integración con los módulos de hardware (Integrante 3)
+
+| Paso del rondín | Función | Qué devuelve |
+|-----------------|---------|--------------|
+| Validar ubicación | `GeoHelper.obtenerPosicion()` (pre-permiso + `getCurrentPosition`) | `{ lat, lng, precisionMetros }` → se pasa a `Geocerca.evaluarProximidad()` |
+| Error del GPS | rechazo con `error.codigo` | `Geocerca` activa el Plan B con el código de zona |
+| Evidencia de la falla | `CameraHelper.capturarEvidencia({ titulo })` | `{ base64 }`, ya comprimida a 800 px JPEG 0.7 (RN-06), va a `evidenciaFotoBase64` |
+| Foto cancelada | rechazo con `error.codigo === 'CANCELADO'` | No se puede cerrar el punto: la foto es obligatoria (RN-05) |
+
+Al cerrar el punto, `Outbox.registrarRondin()` dispara `outbox:encolado` y `sync-client.js` registra el Background Sync. Cuando el service worker termina de sincronizar, `sync-client.js` dispara `outbox:actualizado` y el tablero y la bandeja de tickets se vuelven a pintar solos.
 
 ## Estrategias de caché
 
