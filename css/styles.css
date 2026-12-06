@@ -284,3 +284,35 @@ main {
   border-color: var(--color-error-texto);
   color: var(--color-error-texto);
 }
+
+/* Bandeja de salida (Integrante 2 - IndexedDB) */
+#resumen-outbox {
+  margin-bottom: var(--espacio-3);
+}
+
+#resumen-outbox:empty {
+  display: none;
+}
+
+#resumen-outbox h3 {
+  margin: 0 0 var(--espacio-2);
+  font-size: 1rem;
+  color: var(--color-tema);
+}
+
+.tabla-outbox {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla-outbox th,
+.tabla-outbox td {
+  padding: var(--espacio-2);
+  border-bottom: 1px solid var(--color-borde);
+  text-align: center;
+}
+
+.tabla-outbox tr > th:first-child {
+  text-align: left;
+}
