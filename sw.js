@@ -4,8 +4,11 @@
  * Sin async/await.
  */
 
+// Motor de IndexedDB y Outbox compartido con la página (Integrante 2), usado por el evento 'sync'
+importScripts('./js/db-helper.js', './js/outbox.js');
+
 // Subir VERSION cada vez que cambie un archivo del App Shell
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE_SHELL = 'checkin-aguila-shell-' + VERSION;
 
 const CACHE_DATOS = 'checkin-aguila-datos-' + VERSION;
@@ -29,8 +32,11 @@ const APP_SHELL = [
   './js/router.js',
   './js/db-helper.js',
   './js/outbox.js',
+  './js/pre-permiso.js',
   './js/geo-helper.js',
   './js/camera-helper.js',
+  './js/sync-client.js',
+  './js/diagnostico-hw.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
@@ -311,4 +317,77 @@ self.addEventListener('fetch', function (event) {
     }));
   }
   // El resto va directo a la red sin intervenir
+});
+
+// ---------------------------------------------------------------------------
+// Background Sync y postMessage (Integrante 3)
+// ---------------------------------------------------------------------------
+
+const TAG_SYNC = 'sync-checkin';
+
+// SW → todas las pestañas abiertas de la app
+function avisarClientes(mensaje) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(function (clientes) {
+      clientes.forEach(function (cliente) {
+        cliente.postMessage(mensaje);
+      });
+    });
+}
+
+// Envía outbox_rondines y ordenes_mantenimiento en paralelo (Promise.all dentro de Outbox)
+function ejecutarSincronizacion(origen) {
+  return Outbox.sincronizarPendientes().then(function (resumen) {
+    return avisarClientes({ tipo: 'SYNC_COMPLETADO', origen: origen, resumen: resumen })
+      .then(function () {
+        return resumen;
+      });
+  });
+}
+
+/*
+ * Se dispara cuando vuelve la conexión, aunque la PWA esté cerrada.
+ * Si la promesa de waitUntil se rechaza, el navegador vuelve a intentar más tarde.
+ */
+self.addEventListener('sync', function (event) {
+  if (event.tag !== TAG_SYNC) { return; }
+
+  event.waitUntil(
+    ejecutarSincronizacion('background-sync').then(function (resumen) {
+      if (resumen.fallosRed === 0) { return null; }
+
+      if (event.lastChance) {
+        // Último intento del navegador: los registros siguen 'pendiente' en IndexedDB
+        return avisarClientes({ tipo: 'SYNC_AGOTADO', resumen: resumen });
+      }
+      throw new Error('Quedan ' + resumen.fallosRed + ' registros sin red: el navegador reintentará');
+    })
+  );
+});
+
+// Página → SW. Se responde por el MessageChannel (ports[0]) o directo al cliente que preguntó
+self.addEventListener('message', function (event) {
+  const datos = event.data || {};
+
+  function responder(respuesta) {
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(respuesta);
+    } else if (event.source) {
+      event.source.postMessage(respuesta);
+    }
+  }
+
+  if (datos.tipo === 'OBTENER_VERSION') {
+    responder({ tipo: 'VERSION', version: VERSION });
+  } else if (datos.tipo === 'SINCRONIZAR_AHORA') {
+    event.waitUntil(
+      ejecutarSincronizacion('mensaje')
+        .then(function (resumen) {
+          responder({ tipo: 'SYNC_COMPLETADO', resumen: resumen });
+        })
+        .catch(function (err) {
+          responder({ tipo: 'SYNC_ERROR', mensaje: err.message });
+        })
+    );
+  }
 });
