@@ -8,7 +8,7 @@
 importScripts('./js/db-helper.js', './js/outbox.js');
 
 // Subir VERSION cada vez que cambie un archivo del App Shell
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE_SHELL = 'checkin-aguila-shell-' + VERSION;
 
 const CACHE_DATOS = 'checkin-aguila-datos-' + VERSION;
@@ -37,6 +37,9 @@ const APP_SHELL = [
   './js/camera-helper.js',
   './js/sync-client.js',
   './js/diagnostico-hw.js',
+  './js/geocerca.js',
+  './js/rondin.js',
+  './js/tablero.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
