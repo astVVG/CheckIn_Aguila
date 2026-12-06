@@ -316,3 +316,212 @@ main {
 .tabla-outbox tr > th:first-child {
   text-align: left;
 }
+
+/* ===== Integrante 3: pre-permiso, cámara, aviso de sync y panel de prueba ===== */
+
+/* Tarjeta de Pre-Permiso */
+.prepermiso,
+.camara-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: var(--espacio-3);
+  padding-bottom: calc(var(--espacio-3) + env(safe-area-inset-bottom));
+  background: rgba(18, 41, 63, 0.6);
+}
+
+.prepermiso-caja,
+.camara-caja {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 100%;
+  overflow-y: auto;
+  animation: guia-entrada 0.25s ease-out;
+}
+
+.prepermiso-caja h2,
+.camara-caja h2 {
+  margin: 0 0 var(--espacio-2);
+  color: var(--color-tema);
+  font-size: 1.125rem;
+}
+
+.prepermiso-icono {
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: var(--espacio-2);
+}
+
+.prepermiso-detalles {
+  padding-left: 1.25rem;
+  color: var(--color-texto-suave);
+  font-size: 0.9rem;
+}
+
+.prepermiso-acciones,
+.camara-acciones,
+.diag-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  margin-top: var(--espacio-3);
+}
+
+.prepermiso-acciones .boton {
+  flex: 1 1 10rem;
+}
+
+.prepermiso-nota {
+  margin: var(--espacio-2) 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.8rem;
+}
+
+/* Modal de cámara */
+.camara-visor {
+  overflow: hidden;
+  border-radius: var(--radio);
+  background: #000000;
+}
+
+.camara-video,
+.camara-foto {
+  display: block;
+  width: 100%;
+  max-height: 55vh;
+  object-fit: contain;
+}
+
+.camara-estado {
+  min-height: 1.5em;
+  margin: var(--espacio-2) 0 0;
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.camara-acciones .boton {
+  flex: 1 1 8rem;
+}
+
+/* Aviso flotante de sincronización */
+.aviso-sync {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--alto-tab-bar) + env(safe-area-inset-bottom) + var(--espacio-3));
+  z-index: 25;
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+  padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio);
+  transform: translateX(-50%);
+  background: var(--color-tema-oscuro);
+  color: #ffffff;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.aviso-sync-ok {
+  background: var(--color-ok-texto);
+}
+
+.aviso-sync-error {
+  background: var(--color-error-texto);
+}
+
+.aviso-sync-pendiente {
+  background: #8a5a00;
+}
+
+/* Panel de prueba de sensores */
+#diagnostico-hw {
+  margin-bottom: var(--espacio-3);
+}
+
+#diagnostico-hw:empty {
+  display: none;
+}
+
+#diagnostico-hw h3 {
+  margin: 0 0 var(--espacio-1);
+  font-size: 1rem;
+  color: var(--color-tema);
+}
+
+.diag-ayuda {
+  margin: 0 0 var(--espacio-2);
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+}
+
+.diag-bloque {
+  margin: var(--espacio-3) 0 0;
+  padding: var(--espacio-3);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.diag-bloque legend {
+  padding: 0 var(--espacio-1);
+  font-weight: 600;
+}
+
+.diag-bloque label {
+  display: block;
+  margin-bottom: var(--espacio-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.diag-bloque select,
+.diag-bloque input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--espacio-2);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.diag-plan-b {
+  margin-top: var(--espacio-3);
+}
+
+.diag-plan-b .boton {
+  margin-top: var(--espacio-2);
+}
+
+.diag-resultado {
+  margin: var(--espacio-2) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-suave);
+}
+
+.diag-ok { color: var(--color-ok-texto); }
+.diag-error { color: var(--color-error-texto); }
+.diag-aviso { color: #8a5a00; }
+
+.diag-miniatura {
+  display: block;
+  max-width: 10rem;
+  margin-top: var(--espacio-2);
+  border-radius: var(--radio);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prepermiso-caja,
+  .camara-caja {
+    animation: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .prepermiso,
+  .camara-modal {
+    align-items: center;
+  }
+}

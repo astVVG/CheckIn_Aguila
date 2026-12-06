@@ -31,8 +31,11 @@ checkin-aguila/
 │   ├── app.js
 │   ├── db-helper.js
 │   ├── outbox.js
+│   ├── pre-permiso.js
 │   ├── geo-helper.js
 │   ├── camera-helper.js
+│   ├── sync-client.js
+│   ├── diagnostico-hw.js
 │   ├── install.js
 │   ├── sw-register.js
 │   ├── router.js
@@ -226,6 +229,76 @@ En el cliente, js/storage-quota.js usa navigator.storage.estimate() para mostrar
 - Android / Chrome: la app escucha el evento beforeinstallprompt, guarda el evento y muestra el botón propio "Instalar". Al tocarlo se llama prompt() y el navegador muestra el diálogo de instalación.
 - iOS / Safari: Safari no soporta beforeinstallprompt, así que la app muestra una guía manual: tocar Compartir, elegir "Agregar a inicio" y confirmar con "Agregar".
 
-## Sincronización en segundo plano
+## Sincronización en segundo plano (Integrante 3)
 
-(se documenta en su módulo)
+Archivos: `sw.js` (eventos `sync` y `message`) y `js/sync-client.js` (lado de la página).
+
+### Flujo
+
+1. `Outbox.registrarRondin()` guarda el rondín y su ticket en IndexedDB como `pendiente` y dispara `outbox:encolado`.
+2. Si no hay red, `sync-client.js` registra la etiqueta `sync-checkin` con `registration.sync.register()`. Si la página intentó enviar y el resumen trae `fallosRed > 0`, también la registra.
+3. Cuando vuelve la conexión el navegador despierta al service worker **aunque la PWA esté cerrada** y dispara `sync`. El SW carga `db-helper.js` y `outbox.js` con `importScripts` y llama a `Outbox.sincronizarPendientes()`, que envía `outbox_rondines` y `ordenes_mantenimiento` en paralelo con `Promise.all()`.
+4. Si quedan registros sin red, la promesa de `event.waitUntil` se rechaza y el navegador reintenta más tarde. En `event.lastChance` ya no se rechaza: se avisa a la interfaz y los registros siguen `pendiente`.
+
+### postMessage (bidireccional)
+
+| Dirección | Mensaje | Para qué |
+|-----------|---------|----------|
+| SW → página | `SYNC_COMPLETADO` + `resumen` | La página dispara `outbox:actualizado` (se refresca la tabla de la bandeja) y muestra un aviso. |
+| SW → página | `SYNC_AGOTADO` | El navegador dejó de reintentar. |
+| Página → SW | `SINCRONIZAR_AHORA` | Botón "Sincronizar ahora"; la respuesta llega por un `MessageChannel`. |
+| Página → SW | `OBTENER_VERSION` | Diagnóstico: devuelve la `VERSION` de las cachés. |
+
+Los eventos que llegan del SW llevan `origen: 'service-worker'` para que la página no vuelva a registrar el sync y no se forme un ciclo.
+
+### Fallback para Safari / iOS
+
+Safari y Firefox no tienen `SyncManager`. Solo en esos navegadores (`!('SyncManager' in window)`) se escucha `window.addEventListener('online')`; al volver la red se esperan 2 s para que se estabilice y se llama `Outbox.sincronizarPendientes()` desde la página. Además, al abrir la app se revisa si hay pendientes de un turno anterior. El candado de `Outbox` evita envíos dobles si se llama dos veces.
+
+## Módulos de hardware (Integrante 3)
+
+### Pre-Permiso ético (`js/pre-permiso.js`)
+
+- Ningún sensor se activa al abrir la app: GPS y cámara solo se encienden al tocar un botón.
+- Antes de `getCurrentPosition()` o `getUserMedia()` se muestra una tarjeta que explica para qué se usa el sensor, qué se guarda y que se puede negar.
+- Con `navigator.permissions.query()` se revisa el estado: si ya está `granted` no se repite la tarjeta; si está `denied` se explica cómo reactivarlo en los ajustes. Safari no soporta `query({ name: 'camera' })`, en ese caso siempre se muestra la tarjeta.
+
+### Geocerca y calidad de señal (`js/geo-helper.js`)
+
+Distancia con la fórmula de Haversine (R = 6 371 000 m):
+
+```
+a = sin²(Δφ/2) + cos φ1 · cos φ2 · sin²(Δλ/2)
+c = 2 · atan2(√a, √(1−a))
+d = R · c
+```
+
+`coords.accuracy` es el radio de error en metros de la lectura:
+
+| Precisión | Resultado |
+|-----------|-----------|
+| ≤ 40 m | Válida. Si `d > radioGeocercaMetros` se bloquea indicando cuántos metros faltan (RN-01). |
+| 41 a 100 m | Insuficiente: se pide reintentar en un área abierta. |
+| > 100 m | Plan B con el código de zona (RN-02). |
+
+`esInteriorSinGPS: true` no enciende el GPS y va directo al Plan B. Un `TIMEOUT`, falta de señal o permiso negado también activan el Plan B. `metodoValidacion` queda en `gps_geocerca` o `codigo_interior`.
+
+Se pide `enableHighAccuracy: true`, `timeout: 15000` y `maximumAge: 0` para no aceptar posiciones viejas.
+
+API: `GeoHelper.verificarPunto(punto)` (siempre resuelve con `{ permitido, requierePlanB, mensaje, distanciaMetros, fueraPorMetros, coordenadas, metodoValidacion }`), `GeoHelper.validarCodigoZona(punto, codigo)`, `GeoHelper.distanciaMetros(lat1, lng1, lat2, lng2)`.
+
+### Evidencia fotográfica (`js/camera-helper.js`)
+
+- `CameraHelper.capturarEvidencia()` muestra la tarjeta de pre-permiso, abre un modal con la cámara trasera (`facingMode: 'environment'`) y resuelve con `{ base64, ancho, alto, bytes }`.
+- El `<video>` usa `playsinline`, `autoplay` y `muted` para que iOS no lo abra en pantalla completa.
+- RN-06: la foto se dibuja en un `<canvas>` que no se agrega al DOM, con ancho máximo de 800 px, y se exporta con `toDataURL('image/jpeg', 0.7)`.
+- En cuanto se captura se llama `track.stop()` en cada pista del stream. También se apaga si la app pasa a segundo plano (`visibilitychange`) o se cierra (`pagehide`).
+- Respaldo: si no hay `getUserMedia` o la cámara está bloqueada, se usa `<input type="file" accept="image/*" capture="environment">` y la imagen pasa por la misma compresión.
+
+### Permisos en iOS: Safari vs PWA instalada
+
+En iOS la PWA instalada en la pantalla de inicio corre aislada de Safari: tiene su propio almacenamiento (IndexedDB y Cache) y sus propios permisos. Aceptar ubicación o cámara en Safari no los concede a la app instalada, y viceversa; la primera vez dentro de la PWA se vuelven a pedir.
+
+### Panel de prueba
+
+En Inicio está "Prueba de sensores y sincronización" (`js/diagnostico-hw.js`): validar geocerca (o crear un punto de prueba en la ubicación actual), Plan B con código, tomar foto comprimida, guardar un rondín de prueba y sincronizar. Sirve para la demostración mientras se integra el flujo completo del rondín.
