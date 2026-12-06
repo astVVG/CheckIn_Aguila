@@ -30,6 +30,7 @@ checkin-aguila/
 ├── js/
 │   ├── app.js
 │   ├── db-helper.js
+│   ├── outbox.js
 │   ├── geo-helper.js
 │   ├── camera-helper.js
 │   ├── install.js
@@ -71,7 +72,126 @@ El service worker no funciona con file://, así que hay que servir la carpeta co
 
 ## Arquitectura de IndexedDB
 
-(se documenta en su módulo)
+Base de datos `checkin-aguila-db`, versión 1. El código está en dos archivos:
+
+- `js/db-helper.js`: wrapper promisificado de IndexedDB. Abre la base, crea los stores y tiene el CRUD y los estados de sincronización.
+- `js/outbox.js`: patrón Outbox. Guarda primero en IndexedDB y después intenta enviar a la API.
+
+Los dos archivos no usan `window` ni `document` para su lógica, así que se cargan igual en la página (`<script>`) y en el service worker (`importScripts`). Todo se publica en `self.DB` y `self.Outbox`.
+
+### Object Stores
+
+| Store | Llave primaria | Índices | Qué guarda |
+|-------|----------------|---------|------------|
+| `rutas_control` | `idRuta` | `turno` | Cada ruta con sus puntos de control completos y en orden (`puntos[]`): coordenadas, radio de geocerca, `esInteriorSinGPS` y checklist |
+| `checklists_zona` | `codigoZona` | — | Ítems de verificación de cada zona |
+| `outbox_rondines` | `folioRondin` | `estatusSync`, `idRuta`, `idInspector` | Registros de rondín (`RegistroRondin`) |
+| `ordenes_mantenimiento` | `folioTicket` | `estatusSync`, `folioRondinOrigen`, `prioridad` | Tickets de mantenimiento (`TicketMantenimiento`) con su foto en base64 |
+
+Los stores se crean en `onupgradeneeded`, que solo corre cuando la base es nueva o cuando sube `DB_VERSION`. Para agregar un store en el futuro hay que subir la versión a 2.
+
+Los puntos de control se guardan dentro de cada ruta y no en un store aparte: así, al abrir una ruta sin red, ya trae todo lo que necesita la geocerca y el checklist en una sola lectura.
+
+### Catálogos del turno
+
+Al abrir la app, `Outbox.cargarCatalogos()` descarga `rutas.json`, `puntos.json` y `checklists.json` (pasan por el Cache First con TTL del service worker) y los guarda en `rutas_control` y `checklists_zona` en una sola transacción. Si no hay red ni caché, la app trabaja con lo que ya estaba en IndexedDB.
+
+### Transacciones
+
+Todas las operaciones usan la función `transaccion(stores, modo, operacion)`:
+
+- Se usa `readonly` para leer y `readwrite` para escribir.
+- La promesa se cumple en `tx.oncomplete`, cuando los datos ya quedaron guardados, y no en `req.onsuccess`.
+- Se rechaza en `tx.onerror` o `tx.onabort`. Si una validación falla dentro de la transacción, se llama `tx.abort()` y no se guarda nada.
+- Se reutiliza una sola conexión. Si otra pestaña sube la versión, `onversionchange` la cierra para no bloquearla.
+
+**Encolado dual:** `DB.guardarRondinConTicket(rondin, ticket)` abre una sola transacción sobre `outbox_rondines` y `ordenes_mantenimiento`. O se guardan los dos o ninguno: nunca queda un ticket sin su rondín. Se usa `add` y no `put`, para que un folio repetido falle en lugar de sobrescribir.
+
+### Estados de sincronización
+
+```
+            envío correcto
+pendiente ──────────────────> sincronizado   (bloqueado, RN-07)
+    │  ▲
+    │  │ el supervisor lo reintenta
+    ▼  │
+ escalado   (3 rechazos del servidor)
+```
+
+| Estado | Significado |
+|--------|-------------|
+| `pendiente` | Guardado en el dispositivo, falta enviarlo |
+| `sincronizado` | El servidor lo confirmó. Ya no se puede modificar |
+| `escalado` | El servidor lo rechazó 3 veces (`MAX_INTENTOS_SYNC`). Deja de reintentarse solo para no entrar en un ciclo infinito y queda para revisión del supervisor |
+
+- Una **falla de red** no cuenta como intento: el registro sigue `pendiente`.
+- Una **respuesta de error del servidor** suma un intento en `intentosSync` y guarda el motivo en `ultimoError`.
+- `DB.reintentarEscalado(store, folio)` regresa un registro escalado a `pendiente`.
+
+### Reglas de negocio que cuida la capa de datos
+
+- **RN-05:** un ticket no se guarda sin `evidenciaFotoBase64`, con una prioridad distinta de `baja`, `media` o `critica`, o sin descripción.
+- **RN-07:** `timestampInicio` y `timestampCierre` deben ser números (`Date.now()`) y el cierre no puede ser anterior al inicio. `DB.actualizar()` rechaza cambios a un registro `sincronizado` (`RegistroBloqueadoError`) y a los campos de folio y de tiempo (`CampoInmutableError`).
+
+### Patrón Outbox
+
+1. `Outbox.registrarRondin(rondin, ticket)` guarda en IndexedDB como `pendiente`. Desde aquí el registro ya está a salvo aunque se cierre la app.
+2. Dispara el evento `outbox:encolado` en la página.
+3. Si hay red, llama a `Outbox.sincronizarPendientes()`.
+
+`Outbox.sincronizarPendientes()` lee los pendientes de los dos stores con `DB.obtenerPendientes()` y los envía **en paralelo con `Promise.all()`**. Cada envío atrapa su propio error, así que una falla no detiene a los demás. Al terminar resuelve con `{ total, enviados, fallosRed, fallosServidor, escalados, errores }` y dispara `outbox:actualizado`. Si se llama mientras ya está sincronizando, devuelve la misma promesa para no mandar registros duplicados.
+
+La API es simulada: `https://jsonplaceholder.typicode.com/posts` (configurable en `Outbox.config`).
+
+### Uso desde los otros módulos
+
+**Integrante 4 (lógica del rondín):**
+
+```js
+Outbox.registrarRondin({
+  idRuta: 'RUTA-NOC',
+  idPunto: 'PTO-004',
+  idInspector: 'INS-001',
+  timestampInicio: inicio,           // Date.now() al iniciar el punto
+  timestampCierre: Date.now(),       // Date.now() al cerrar el punto
+  coordenadas: null,
+  metodoValidacion: 'codigo_interior',
+  respuestasChecklist: [{ idItem: 'SOT-02', respuesta: 'Falla' }]
+}, {
+  prioridad: 'critica',
+  descripcionFalla: 'Fuga en la bomba principal',
+  evidenciaFotoBase64: fotoComprimida
+}).then(function (resultado) {
+  console.log(resultado.folios);     // { folioRondin, folioTicket }
+});
+```
+
+Lecturas: `DB.obtenerRutasPorTurno('nocturno')`, `DB.obtenerRuta('RUTA-NOC')`, `DB.obtenerChecklist('ZN-SOTANO')`, `DB.resumenOutbox()`.
+
+**Integrante 3 (Background Sync):** en `sw.js` se cargan los dos archivos y el evento `sync` usa el mismo motor:
+
+```js
+importScripts('./js/db-helper.js', './js/outbox.js');
+
+self.addEventListener('sync', function (event) {
+  if (event.tag === 'sync-checkin') {
+    event.waitUntil(
+      Outbox.sincronizarPendientes().then(function (resumen) {
+        // aquí va el postMessage a las pestañas
+        if (resumen.fallosRed > 0) {
+          throw new Error('Sin red: el navegador reintentará');
+        }
+      })
+    );
+  }
+});
+```
+
+En la página, el evento `outbox:encolado` es el momento de registrar la etiqueta `sync` (y el fallback `online` en navegadores sin `SyncManager`).
+
+### Verificación en DevTools
+
+Application → IndexedDB → `checkin-aguila-db`: aparecen los 4 stores. La vista de Inicio muestra la tabla "Bandeja de salida" con los conteos de cada estado.
 
 ## Fórmula de geocerca (Haversine)
 
