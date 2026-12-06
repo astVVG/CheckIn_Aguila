@@ -5,7 +5,7 @@
  */
 
 // Subir VERSION cada vez que cambie un archivo del App Shell
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_SHELL = 'checkin-aguila-shell-' + VERSION;
 
 const CACHE_DATOS = 'checkin-aguila-datos-' + VERSION;
@@ -28,6 +28,7 @@ const APP_SHELL = [
   './js/sw-register.js',
   './js/router.js',
   './js/db-helper.js',
+  './js/outbox.js',
   './js/geo-helper.js',
   './js/camera-helper.js',
   './icons/icon-192.png',
