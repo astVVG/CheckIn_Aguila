@@ -6,18 +6,18 @@ Hoy los rondines de vigilancia se registran en papel o se marcan sin comprobar q
 
 ## Demo
 
-URL de GitHub Pages: https://USUARIO.github.io/REPO/
+URL de GitHub Pages: https://astvvg.github.io/CheckIn_Aguila/
 
 ## Restricciones del proyecto
 
 1. 100% HTML, CSS y JavaScript Vanilla. Prohibido cualquier framework (React, Angular, Vue) y cualquier librería externa para PWA o base de datos (Workbox, Dexie, PouchDB, idb), ni CDNs.
 2. Cero async/await. Toda la asincronía se hace con new Promise(), .then(), .catch() y Promise.all().
-3. Producción en GitHub Pages bajo HTTPS en un subdirectorio (https://usuario.github.io/checkin-aguila/). Todas las rutas son relativas con "./" y nunca empiezan con "/". Debe verificarse en Android e iOS.
+3. Producción en GitHub Pages bajo HTTPS en un subdirectorio (https://astvvg.github.io/CheckIn_Aguila/). Todas las rutas son relativas con "./" y nunca empiezan con "/". Debe verificarse en Android e iOS.
 
 ## Estructura de carpetas
 
 ```
-checkin-aguila/
+CheckIn_Aguila/
 ├── README.md
 ├── .gitignore
 ├── .nojekyll
@@ -56,9 +56,9 @@ checkin-aguila/
 
 | Integrante   | Nombre      | Módulo |
 |--------------|-------------|--------|
-| Integrante 1 | (pendiente) | Arquitectura base, App Shell, manifest, instalabilidad y estrategias de caché. |
-| Integrante 2 | (pendiente) | Motor de persistencia IndexedDB y patrón Outbox multi-store. |
-| Integrante 3 | (pendiente) | Background Sync, postMessage, geo-helper.js y camera-helper.js. |
+| Integrante 1 | Astrid Valeria Ventura Gil | Arquitectura base, App Shell, manifest, instalabilidad y estrategias de caché. |
+| Integrante 2 | Abril Aidee Medina Villa | Motor de persistencia IndexedDB y patrón Outbox multi-store. |
+| Integrante 3 | Orlando Ruiz Santos | Background Sync, postMessage, geo-helper.js y camera-helper.js. |
 | Integrante 4 | Angel Ocampo | Lógica de negocio, Haversine, validación secuencial de rutas y panel de supervisión. |
 
 ## Flujo de trabajo con git
@@ -316,7 +316,7 @@ En el cliente, js/storage-quota.js usa navigator.storage.estimate() para mostrar
 ## Instalación
 
 - Android / Chrome: la app escucha el evento beforeinstallprompt, guarda el evento y muestra el botón propio "Instalar". Al tocarlo se llama prompt() y el navegador muestra el diálogo de instalación.
-- iOS / Safari: Safari no soporta beforeinstallprompt, así que la app muestra una guía manual: tocar Compartir, elegir "Agregar a inicio" y confirmar con "Agregar".
+- iOS / Safari: Safari no soporta beforeinstallprompt, así que la app muestra una guía manual: tocar Compartir, elegir "Agregar a inicio" y confirmar con "Agregar". iOS se detecta por capacidades del navegador (pantalla táctil y navigator.standalone o -webkit-touch-callout) y no por userAgent.
 
 ## Sincronización en segundo plano (Integrante 3)
 

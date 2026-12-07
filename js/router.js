@@ -5,24 +5,23 @@
 (function () {
   'use strict';
 
-  var VISTAS = ['inicio', 'rondin', 'tickets', 'tablero'];
-  var VISTA_POR_DEFECTO = 'inicio';
+  const VISTAS = ['inicio', 'rondin', 'tickets', 'tablero'];
+  const VISTA_POR_DEFECTO = 'inicio';
 
   function vistaDesdeHash() {
-    var nombre = window.location.hash.replace('#', '');
+    const nombre = window.location.hash.replace('#', '');
     return VISTAS.indexOf(nombre) !== -1 ? nombre : VISTA_POR_DEFECTO;
   }
 
   function mostrar(vista) {
-    var secciones = document.querySelectorAll('section[data-vista]');
-    var tabs = document.querySelectorAll('.tab[data-vista]');
-    var i;
+    const secciones = document.querySelectorAll('section[data-vista]');
+    const tabs = document.querySelectorAll('.tab[data-vista]');
 
-    for (i = 0; i < secciones.length; i++) {
+    for (let i = 0; i < secciones.length; i++) {
       secciones[i].classList.toggle('oculto', secciones[i].getAttribute('data-vista') !== vista);
     }
 
-    for (i = 0; i < tabs.length; i++) {
+    for (let i = 0; i < tabs.length; i++) {
       if (tabs[i].getAttribute('data-vista') === vista) {
         tabs[i].setAttribute('aria-current', 'page');
       } else {

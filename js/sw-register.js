@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var badge = document.getElementById('estado-conexion');
+  const badge = document.getElementById('estado-conexion');
 
   function actualizarEstado() {
     if (!badge) { return; }

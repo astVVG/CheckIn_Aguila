@@ -8,7 +8,7 @@
 importScripts('./js/db-helper.js', './js/outbox.js');
 
 // Subir VERSION cada vez que cambie un archivo del App Shell
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE_SHELL = 'checkin-aguila-shell-' + VERSION;
 
 const CACHE_DATOS = 'checkin-aguila-datos-' + VERSION;

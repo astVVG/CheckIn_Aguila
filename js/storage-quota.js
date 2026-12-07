@@ -5,8 +5,8 @@
 (function () {
   'use strict';
 
-  var UMBRAL_ADVERTENCIA = 0.8;
-  var BYTES_POR_MB = 1024 * 1024;
+  const UMBRAL_ADVERTENCIA = 0.8;
+  const BYTES_POR_MB = 1024 * 1024;
 
   function aMB(bytes) {
     return (bytes / BYTES_POR_MB).toFixed(1);
@@ -17,7 +17,7 @@
   }
 
   function pintar(texto, advertencia) {
-    var el = elemento();
+    const el = elemento();
     if (!el) { return; }
     el.textContent = texto;
     el.classList.toggle('almacenamiento-advertencia', !!advertencia);
@@ -34,7 +34,7 @@
   }
 
   function actualizar() {
-    var el = elemento();
+    const el = elemento();
     if (!el) { return; }
 
     if (!navigator.storage || !navigator.storage.estimate) {
@@ -43,11 +43,11 @@
     }
 
     navigator.storage.estimate().then(function (estimado) {
-      var uso = estimado.usage || 0;
-      var cuota = estimado.quota || 0;
-      var porcentaje = cuota > 0 ? (uso / cuota) * 100 : 0;
-      var excedido = cuota > 0 && uso / cuota > UMBRAL_ADVERTENCIA;
-      var texto = 'Almacenamiento: ' + aMB(uso) + ' MB de ' + aMB(cuota) +
+      const uso = estimado.usage || 0;
+      const cuota = estimado.quota || 0;
+      const porcentaje = cuota > 0 ? (uso / cuota) * 100 : 0;
+      const excedido = cuota > 0 && uso / cuota > UMBRAL_ADVERTENCIA;
+      let texto = 'Almacenamiento: ' + aMB(uso) + ' MB de ' + aMB(cuota) +
         ' MB (' + porcentaje.toFixed(1) + ' %)';
 
       if (excedido) {
