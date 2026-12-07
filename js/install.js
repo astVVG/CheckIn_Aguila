@@ -5,21 +5,24 @@
 (function () {
   'use strict';
 
-  var CLAVE_GUIA = 'guiaIosMostrada';
+  const CLAVE_GUIA = 'guiaIosMostrada';
 
-  var btnInstalar = document.getElementById('btn-instalar');
-  var guia = document.getElementById('guia-ios');
-  var btnCerrarGuia = document.getElementById('cerrar-guia-ios');
+  const btnInstalar = document.getElementById('btn-instalar');
+  const guia = document.getElementById('guia-ios');
+  const btnCerrarGuia = document.getElementById('cerrar-guia-ios');
 
-  var eventoInstalacion = null;
-  var elementoPrevio = null;
+  let eventoInstalacion = null;
+  let elementoPrevio = null;
 
+  // iOS se detecta por capacidades: pantalla táctil (descarta Safari de Mac e incluye
+  // al iPad) y además navigator.standalone o -webkit-touch-callout, propios de iOS.
+  // Es una heurística: si iOS quita ambos, solo deja de mostrarse la guía.
   function esIOS() {
-    var ua = navigator.userAgent;
-    var iosClasico = /iphone|ipad|ipod/i.test(ua);
-    // iPadOS se identifica como Mac pero tiene pantalla táctil
-    var iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-    return iosClasico || iPadOS;
+    const esTactil = navigator.maxTouchPoints > 1;
+    const tieneStandalone = 'standalone' in navigator;
+    const tieneCallout = !!(window.CSS && typeof CSS.supports === 'function' &&
+      CSS.supports('-webkit-touch-callout', 'none'));
+    return esTactil && (tieneStandalone || tieneCallout);
   }
 
   function esStandalone() {
@@ -95,7 +98,7 @@
 
   if (btnInstalar) {
     btnInstalar.addEventListener('click', function () {
-      var evento = eventoInstalacion;
+      const evento = eventoInstalacion;
       if (!evento) { return; }
 
       Promise.resolve(evento.prompt())
